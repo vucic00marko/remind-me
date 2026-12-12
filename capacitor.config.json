@@ -1,0 +1,6 @@
+{
+  "appId": "com.vucic.remindme",
+  "appName": "Remind me",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}

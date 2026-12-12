@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F4F1EA">
+<title>Remind me</title>
+<link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--cream:#F4F1EA;--sage:#6FA383;--deep:#3F6B54;--ink:#26332B;--mute:#5E6A62;--blush:#EFA58C;--mustard:#F0C24B;--blue:#7FA3C0;--terra:#E08A4F;--red:#9A2A20;--card:#FFFFFF;--gray:#B5BAB4}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--cream);font-family:Nunito,system-ui,sans-serif;color:var(--ink);overflow:hidden}
+h1,.brand{font-family:Fredoka,Nunito,sans-serif;font-weight:600;margin:0}
+button,input{font-family:inherit}
+.screen{position:absolute;left:var(--sl);right:var(--sr);bottom:0;top:max(env(safe-area-inset-top,0px),34px);display:none;flex-direction:column;overflow:hidden}
+.screen.on{display:flex}
+.pad{padding:22px 20px 0;display:flex;flex-direction:column;gap:14px}
+.nav{position:absolute;left:var(--sl);right:var(--sr);bottom:0;height:calc(66px + var(--sb));background:var(--card);border-radius:28px 28px 0 0;box-shadow:0 -6px 20px rgba(63,72,52,.1);display:flex;align-items:center;justify-content:space-around;padding:0 28px var(--sb);z-index:5}
+.nav a{height:44px;padding:0 18px;border-radius:22px;color:var(--mute);font-weight:800;font-size:15px;display:flex;align-items:center;gap:8px;text-decoration:none}
+.nav a.on{background:#E3EFE5;color:#2F5A43}
+.nav .plus{width:60px;height:60px;margin-top:-30px;border-radius:22px;background:var(--mustard);box-shadow:0 10px 22px rgba(196,150,30,.45);border:4px solid #fff;display:flex;align-items:center;justify-content:center}
+.card{background:var(--card);border-radius:22px;box-shadow:0 4px 14px rgba(63,72,52,.08)}
+.btn{height:54px;border:none;border-radius:20px;background:var(--deep);color:#fff;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;text-decoration:none;box-shadow:0 10px 22px rgba(63,107,84,.3)}
+.btn.ghost{background:#EEF4EF;color:#2F5A43;box-shadow:none}
+.btn.gold{background:var(--mustard);color:#3A2E05;box-shadow:0 10px 22px rgba(196,150,30,.35)}
+.btn[disabled]{background:#9AA59E;box-shadow:none}
+.field{height:58px;border-radius:20px;background:#fff;border:2px solid var(--mustard);display:flex;align-items:center;gap:8px;padding:0 7px 0 14px;box-shadow:0 6px 16px rgba(63,72,52,.1)}
+.field input{flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:15px;font-weight:700;color:var(--ink)}
+.pill{height:38px;padding:0 16px;border:none;border-radius:19px;background:var(--mustard);color:#3A2E05;font-weight:800;font-size:14px;cursor:pointer}
+.lbl{font-size:14px;font-weight:800;color:#4A564F}
+.rngbox{margin-top:10px;background:#fff;border-radius:16px;padding:10px 14px 8px;display:flex;flex-direction:column;gap:2px}
+.rngval{text-align:center;font-weight:800;font-size:18px;color:var(--deep)}
+.rng{-webkit-appearance:none;appearance:none;width:100%;height:34px;background:transparent;margin:0;outline:none}
+.rng::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(to right,var(--sage) var(--p,50%),#E4DED1 var(--p,50%))}
+.rng::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:#fff;border:3px solid var(--deep);box-shadow:0 3px 8px rgba(63,72,52,.25)}
+.rngends{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:var(--mute)}
+.nameedit{width:100%;font-family:Fredoka,sans-serif;font-size:25px;font-weight:600;line-height:1.15;color:var(--ink);border:none;border-bottom:2px dashed #D9D3C5;background:transparent;padding:0 0 2px;outline:none}
+.nameedit:focus{border-bottom:2px solid var(--sage)}
+.savebar{position:absolute;left:0;right:0;bottom:calc(66px + var(--sb));padding:14px 20px 16px;background:linear-gradient(rgba(255,255,255,0),#fff 14px);display:none;z-index:4}
+.savebar.on{display:block}
+#detail:has(.savebar.on) .sheetd{padding-bottom:calc(160px + var(--sb))}
+.hint{font-size:13px;font-weight:700;color:var(--mute)}
+input.text{height:48px;border-radius:16px;border:2px solid #E4DED1;background:#fff;padding:0 16px;font-size:16px;font-weight:700;color:var(--ink);outline:none;width:100%}
+.chip{flex:1;height:38px;border-radius:12px;border:none;background:var(--cream);color:#3B4740;font-weight:800;font-size:13px;cursor:pointer}
+.chip.on{background:var(--deep);color:#fff}
+.chip.off{background:#C9CCC6;color:#fff}
+.switch{width:58px;height:34px;flex:none;border:none;border-radius:17px;background:var(--sage);position:relative;cursor:pointer;padding:0;transition:background .2s}
+.switch::after{content:"";position:absolute;top:4px;left:28px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:left .2s}
+.switch.off{background:#C9CCC6}
+.switch.off::after{left:4px}
+.catbtn{height:64px;border-radius:18px;border:2px solid #fff;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;font-size:12px;font-weight:800;color:var(--ink)}
+.catbtn.on{border-color:var(--deep);background:#E3EFE5}
+.ico{width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.ico svg,.bell svg{stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#welcome{background:#EEF2EA;top:0}
+#welcome .bg{position:absolute;inset:0;background:url(welcome.jpg) center/cover}
+#welcome .sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:32px 32px 0 0;box-shadow:0 -12px 34px rgba(63,72,52,.2);padding:24px 22px calc(22px + var(--sb));display:flex;flex-direction:column;gap:14px}
+#list .places{flex:1;overflow:auto;padding:0 16px calc(84px + var(--sb));display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:10px;align-items:center;padding:12px;border-radius:22px;background:#fff;box-shadow:0 4px 14px rgba(63,72,52,.08)}
+.row.off{background:#EFEFEC}
+.row.off .nm{color:#6B726D}
+.row .meta{font-size:13px;font-weight:700;color:var(--mute);margin-top:2px}
+.row.off .meta{color:#6B726D}
+.row .open{flex:1;min-width:0;display:flex;gap:12px;align-items:center;color:inherit;text-decoration:none;cursor:pointer}
+.nm{font-family:Fredoka,Nunito,sans-serif;font-weight:600;font-size:17px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sq{width:44px;height:44px;flex:none;border-radius:14px;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.bell{width:44px;height:44px;flex:none;border:none;border-radius:14px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#mapview{position:absolute;inset:0}
+.mpin{width:44px;height:44px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 6px 14px rgba(63,72,52,.28);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.mpin>div{transform:rotate(45deg);display:flex}
+.mpin.off{background:#A4AAA4 !important;opacity:.85}
+.you{width:20px;height:20px;border-radius:50%;background:#3D7CC0;border:4px solid #fff;box-shadow:0 2px 8px rgba(30,60,100,.35)}
+.mapbar{position:absolute;left:16px;right:16px;top:20px;display:flex;gap:10px;align-items:center;z-index:2}
+.mapcard{position:absolute;left:12px;right:12px;bottom:calc(82px + var(--sb));background:#fff;border-radius:26px;padding:16px;box-shadow:0 14px 34px rgba(63,72,52,.22);display:none;flex-direction:column;gap:12px;z-index:3}
+.mapcard.on{display:flex}
+.detailhead{height:200px;border-radius:0 0 0 0;position:relative;overflow:hidden;flex:none}
+.sheetd{background:#fff;border-radius:32px 32px 0 0;margin-top:-30px;position:relative;padding:12px 18px calc(80px + var(--sb));display:flex;flex-direction:column;gap:14px;flex:1;overflow:auto;box-shadow:0 -10px 30px rgba(63,72,52,.12)}
+.dgroup{background:#F7F4EE;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.ghead{display:flex;align-items:center;gap:12px}
+.bigicon{width:60px;height:60px;flex:none;border-radius:20px;display:flex;align-items:center;justify-content:center}
+.tmppin{width:24px;height:24px;border-radius:50%;background:var(--mustard);border:4px solid #fff;box-shadow:0 0 0 6px rgba(240,194,75,.35),0 6px 14px rgba(63,72,52,.3)}
+.toast{position:absolute;left:16px;right:16px;bottom:calc(82px + var(--sb));background:var(--ink);color:#fff;padding:12px 16px;border-radius:16px;font-weight:700;font-size:14px;z-index:9;display:none}
+.toast.on{display:block}
+</style>
+</head>
+<body>
+
+<section id="welcome" class="screen">
+  <div class="bg"></div>
+  <div class="sheet">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div style="width:52px;height:52px;border-radius:18px;background:var(--deep);display:flex;align-items:center;justify-content:center">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+      </div>
+      <h1 style="font-size:36px;color:var(--deep)">Remind me</h1>
+    </div>
+    <p style="margin:0;font-size:17px;font-weight:700;line-height:1.4">Save places from Google Maps. Get a nudge when you are close to one.</p>
+    <div style="background:var(--cream);border-radius:18px;padding:12px 14px;display:flex;gap:12px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3D7CC0" stroke-width="2.2" stroke-linecap="round" style="flex:none;margin-top:2px"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#3D7CC0"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+      <p style="margin:0;font-size:14px;font-weight:600;line-height:1.45;color:#3B4740">Remind me uses your location <b>in the background, even when the app is closed</b>, to alert you near places whose alarm is on. Your location never leaves your phone.</p>
+    </div>
+    <button class="btn" id="allow">Allow location</button>
+    <button class="btn ghost" id="later" style="box-shadow:none">Not now</button>
+  </div>
+</section>
+
+<section id="map" class="screen">
+  <div id="mapview"></div>
+  <div class="mapbar">
+    <div style="width:48px;height:48px;flex:none;border-radius:16px;background:var(--deep);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(63,107,84,.35)">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+    </div>
+    <a href="#/add" class="field" style="flex:1;height:48px;border-radius:24px;border:none;box-shadow:0 6px 18px rgba(63,72,52,.16);text-decoration:none;color:var(--mute)"><span style="flex:1;font-size:15px;font-weight:600">Paste a Google Maps link</span><span class="pill" style="height:34px;display:flex;align-items:center">Paste</span></a>
+  </div>
+  <div id="countMap" style="position:absolute;left:16px;top:80px;display:flex;gap:8px;z-index:2"></div>
+  <div style="position:absolute;right:16px;top:150px;display:flex;flex-direction:column;gap:10px;z-index:2">
+    <button class="sq" id="fitAll" aria-label="Show all places" style="background:#fff;box-shadow:0 6px 16px rgba(63,72,52,.18)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3F6B54" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="sq" id="findMe" aria-label="My location" style="background:#fff;box-shadow:0 6px 16px rgba(63,72,52,.18)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3D7CC0" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#3D7CC0"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+  </div>
+  <div class="mapcard" id="pinCard"></div>
+  <div class="mapcard" id="tapCard"></div>
+</section>
+
+<section id="list" class="screen">
+  <div class="pad">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between">
+      <div>
+        <div style="font-size:14px;font-weight:700;color:var(--mute)">My places</div>
+        <h1 style="font-size:32px;color:var(--deep)">Remind me</h1>
+      </div>
+      <div id="countList" style="padding:6px 12px;border-radius:12px;background:#fff;font-weight:800;font-size:14px;color:#2F5A43;box-shadow:0 4px 12px rgba(63,72,52,.1)"></div>
+    </div>
+    <a href="#/add" class="field" style="height:54px;border-radius:27px;border:none;box-shadow:0 6px 18px rgba(63,72,52,.14);text-decoration:none;color:var(--mute);background:#fff"><span style="flex:1;font-size:15px;font-weight:600">Paste a Google Maps link</span><span class="pill" style="height:38px;display:flex;align-items:center">Paste</span></a>
+  </div>
+  <div class="places" id="placeList" style="margin-top:14px"></div>
+</section>
+
+<section id="add" class="screen">
+  <div class="pad" style="overflow:auto;padding-bottom:calc(192px + var(--sb))">
+    <div style="display:flex;align-items:center;justify-content:space-between;height:44px">
+      <h1 style="font-size:28px">Add a place</h1>
+      <a href="#/map" class="sq" id="addClose" aria-label="Close" style="background:#fff;box-shadow:0 4px 12px rgba(63,72,52,.1);text-decoration:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#26332B" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+    </div>
+    <div id="locSection" style="display:none;flex-direction:column;gap:6px">
+      <div class="lbl" id="locLabel">1. Location</div>
+      <div id="addMap" style="height:170px;border-radius:20px;overflow:hidden;position:relative;background:#F3EEE3"></div>
+      <div class="hint" id="locText"></div>
+    </div>
+    <div id="linkSection" style="display:flex;flex-direction:column;gap:6px">
+      <div class="lbl">1. Google Maps link</div>
+      <div class="field">
+        <input id="linkIn" placeholder="Paste the link here" autocomplete="off">
+        <button class="pill" id="pasteBtn">Paste</button>
+      </div>
+      <div class="hint" id="linkStatus">Tip: in Google Maps tap Share, then Remind me.</div>
+    </div>
+    <div id="addRest" style="display:flex;flex-direction:column;gap:14px;opacity:.4;pointer-events:none">
+      <div class="lbl" style="margin-top:4px">2. Name</div>
+      <input id="nameIn" class="text" placeholder="e.g. Corner Pharmacy">
+      <div class="lbl">3. Category</div>
+      <div id="catGrid" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px"></div>
+      <div class="lbl">4. Distance</div>
+      <div id="addRadius" style="display:flex;gap:6px"></div>
+      <div id="addCustom"></div>
+      <div class="card" style="padding:12px;display:flex;align-items:center;gap:12px">
+        <div id="addBellBg" class="bigicon" style="width:36px;height:36px;border-radius:12px"><svg class="bell" width="20" height="20" viewBox="0 0 24 24" stroke="#3A2E05" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg></div>
+        <div style="flex:1"><div style="font-weight:800;font-size:15px">5. Remind me here</div><div id="addAlarmTxt" class="hint" style="font-size:12px">Alarm within 250 m, when arriving</div></div>
+        <button class="switch" id="addSwitch" role="switch" aria-label="Alarm for this place"></button>
+      </div>
+    </div>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:calc(66px + var(--sb));padding:14px 20px 16px;background:linear-gradient(rgba(244,241,234,0),var(--cream) 14px)"><button class="btn" id="saveBtn" disabled style="width:100%">Save place</button></div>
+</section>
+
+<section id="detail" class="screen">
+  <div class="detailhead" id="dHead"></div>
+  <div class="sheetd" id="dBody"></div>
+  <div class="savebar" id="dSaveBar"><button class="btn" id="dSave" style="width:100%">Save changes</button></div>
+</section>
+
+<nav class="nav" id="nav" style="display:none">
+  <a href="#/map" data-r="map">Map</a>
+  <a href="#/add" class="plus" aria-label="Add a place" data-r="add"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3A2E05" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></a>
+  <a href="#/list" data-r="list">List</a>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { Map as MLMap, Marker, LngLatBounds } from './vendor/maplibre/maplibre-gl.mjs';
+
+const Cap = window.Capacitor;
+const Remind = () => Cap && Cap.Plugins && Cap.Plugins.Remind;
+
+const CATS = {
+  pharmacy: { label: 'Pharmacy', bg: '#6FA383', fg: '#fff', d: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z' },
+  grocery:  { label: 'Groceries', bg: '#E08A4F', fg: '#fff', d: 'M5 9h14l-1.5 11h-11zM9 9V6a3 3 0 0 1 6 0v3' },
+  shop:     { label: 'Shop', bg: '#7FA3C0', fg: '#fff', d: 'M4 9l1.5-5h13L20 9M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M5 11v9h14v-9' },
+  post:     { label: 'Post', bg: '#F0C24B', fg: '#3A2E05', d: 'M3 6h18v12H3zM3 6l9 7 9-7' },
+  gym:      { label: 'Gym', bg: '#7FA3C0', fg: '#fff', d: 'M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12' },
+  barber:   { label: 'Barber', bg: '#EFA58C', fg: '#4A2416', d: 'M6 6a3 3 0 1 0 .01 0M6 18a3 3 0 1 0 .01 0M8.5 7.5L20 18M8.5 16.5L20 6' },
+  bank:     { label: 'Bank', bg: '#F0C24B', fg: '#3A2E05', d: 'M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18' },
+  other:    { label: 'Other', bg: '#3F6B54', fg: '#fff', d: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z' }
+};
+const RADII = [100, 250, 500, 1000];
+const RINGTONES = ['Alarm sound', 'Soft chime', 'Morning birds', 'Phone default'];
+const DEFAULT_CAT = 'other';
+
+let places = JSON.parse(localStorage.getItem('places') || '[]');
+let draft = null;
+let userPos = null;
+let map = null;
+const pinMarkers = [];
+let youMarker = null;
+
+const $ = (id) => document.getElementById(id);
+const save = () => { localStorage.setItem('places', JSON.stringify(places)); syncNative(); };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const icon = (cat, size, stroke) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${CATS[cat].d}"/></svg>`;
+const fmtM = (m) => m >= 1000 ? (m / 1000).toFixed(m % 1000 ? 1 : 0) + ' km' : Math.round(m) + ' m';
+const distM = (a, b) => {
+  const R = 6371000, p1 = a.lat * Math.PI / 180, p2 = b.lat * Math.PI / 180;
+  const dp = p2 - p1, dl = (b.lon - a.lon) * Math.PI / 180;
+  const h = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+};
+const isOn = (p) => p.alert !== 'off';
+// Custom distance slider: 50 m steps up to 1 km, then 250 m steps to 5 km.
+const STEPS = [...Array(20)].map((_, i) => 50 * (i + 1)).concat([...Array(16)].map((_, i) => 1250 + 250 * i));
+const stepIdx = (m) => STEPS.reduce((best, v, i) => (Math.abs(v - m) < Math.abs(STEPS[best] - m) ? i : best), 0);
+function rangeHtml(id, m) {
+  const i = stepIdx(m), last = STEPS.length - 1;
+  return `<div class="rngbox"><div class="rngval" id="${id}Val">${fmtM(STEPS[i])}</div>
+    <input type="range" class="rng" id="${id}" min="0" max="${last}" step="1" value="${i}" style="--p:${(i / last) * 100}%" aria-label="Custom distance">
+    <div class="rngends"><span>${fmtM(STEPS[0])}</span><span>${fmtM(STEPS[last])}</span></div></div>`;
+}
+// onInput runs while dragging (no re-render, or the drag breaks); onChange on release.
+function wireRange(id, onInput, onChange) {
+  const el = $(id);
+  if (!el) return;
+  el.oninput = () => {
+    const m = STEPS[+el.value];
+    el.style.setProperty('--p', (el.value / (STEPS.length - 1)) * 100 + '%');
+    $(id + 'Val').textContent = fmtM(m);
+    onInput(m);
+  };
+  el.onchange = () => onChange(STEPS[+el.value]);
+}
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600);
+}
+
+// -- links -------------------------------------------------------------------
+
+function parseLink(text) {
+  const s = (text || '').trim();
+  if (!s) return null;
+  const short = s.match(/https?:\/\/goo\.gl\/\S+|https?:\/\/maps\.app\.goo\.gl\/\S+/);
+  if (short) return { short: short[0] };
+  const pin = s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  const q = s.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
+  const at = s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+  const bare = s.match(/^\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\s*$/);
+  const m = pin || q || at || bare;
+  if (!m) return null;
+  const nm = s.match(/\/maps\/place\/([^/@?]+)/);
+  const name = nm ? decodeURIComponent(nm[1].replace(/\+/g, ' ')) : '';
+  return { lat: +m[1], lon: +m[2], name, exact: !!(pin || q || bare) };
+}
+
+async function resolveShort(url) {
+  try {
+    const r = await Remind().expand({ url });
+    return parseLink(r.url);
+  } catch (e) { return null; }
+}
+
+// -- native sync -------------------------------------------------------------
+
+async function syncNative() {
+  const R = Remind();
+  if (!R) return;
+  const native = places.filter(isOn).map((p) => ({ name: p.name, radius: p.radius, alert: p.alert, point: { lat: p.lat, lon: p.lon } }));
+  try {
+    await R.setPlaces({ places: native });
+    if (native.length) await R.start(); else await R.stop();
+  } catch (e) { /* not on a phone */ }
+}
+
+// -- routing -----------------------------------------------------------------
+
+function route() {
+  const h = location.hash.replace('#/', '') || (localStorage.getItem('welcomed') ? 'map' : 'welcome');
+  const [name, arg] = h.split('/');
+  const pages = ['welcome', 'map', 'list', 'add', 'detail'];
+  const page = pages.includes(name) ? name : 'map';
+  document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === page));
+  document.getElementById('nav').style.display = page === 'welcome' ? 'none' : 'flex';
+  document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === page));
+  if (page === 'map') { renderMap(); if (map) setTimeout(() => map.resize(), 50); }
+  if (page === 'list') renderList();
+  if (page === 'add') renderAdd();
+  if (page === 'detail') renderDetail(arg);
+  else detailDirty = null;
+}
+
+// The phone's Back button. Native asks this first; false = leave the app
+// (sent to the background, like Home, so nothing is lost).
+window.remindBack = () => {
+  const name = (location.hash.replace('#/', '') || 'map').split('/')[0];
+  if (name === 'add') { $('addClose').click(); return true; }
+  if (name === 'detail' || name === 'list') { location.hash = name === 'detail' ? '#/list' : '#/map'; return true; }
+  if (name === 'map') {
+    const open = ['tapCard', 'pinCard'].find((id) => $(id).classList.contains('on'));
+    if (open) { $(open).classList.remove('on'); if (open === 'tapCard') clearTempPin(); return true; }
+  }
+  return false;
+};
+
+// -- welcome -----------------------------------------------------------------
+
+$('allow').onclick = async () => {
+  try { await Remind().requestPermissions(); } catch (e) { /* web preview */ }
+  try { await Remind().requestBackground(); } catch (e) { /* web preview */ }
+  try { await Remind().watchStart(); } catch (e) { /* not granted yet */ }
+  localStorage.setItem('welcomed', '1');
+  location.hash = '#/map';
+};
+$('later').onclick = () => { localStorage.setItem('welcomed', '1'); location.hash = '#/map'; };
+
+// -- map ---------------------------------------------------------------------
+
+function circlePoly(lat, lon, r) {
+  const dLat = r / 111320, dLon = r / (111320 * Math.cos(lat * Math.PI / 180));
+  const pts = [];
+  for (let i = 0; i <= 64; i++) {
+    const t = (i / 64) * 2 * Math.PI;
+    pts.push([lon + dLon * Math.cos(t), lat + dLat * Math.sin(t)]);
+  }
+  return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [pts] } };
+}
+
+function initMap() {
+  if (map) return;
+  map = new MLMap({
+    container: 'mapview',
+    style: 'https://tiles.openfreemap.org/styles/liberty',
+    center: [20.4612, 44.8125], zoom: 12, attributionControl: { compact: true }
+  });
+  map.on('load', () => {
+    map.addSource('circles', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'circles-fill', type: 'fill', source: 'circles', paint: { 'fill-color': '#6FA383', 'fill-opacity': 0.18 } });
+    map.addLayer({ id: 'circles-line', type: 'line', source: 'circles', paint: { 'line-color': '#3F6B54', 'line-width': 2, 'line-dasharray': [2, 2] } });
+    renderMap();
+  });
+  map.on('click', (e) => {
+    // A tap on a saved pin opens its card (the marker's own handler), not "Add an alarm here?".
+    if (e.originalEvent?.target?.closest?.('.mpin')) return;
+    $('pinCard').classList.remove('on');
+    showTapCard(e.lngLat.lng, e.lngLat.lat);
+  });
+}
+
+let tempMarker = null;
+
+function setTempPin(lon, lat) {
+  clearTempPin();
+  const el = document.createElement('div');
+  el.className = 'tmppin';
+  tempMarker = new Marker({ element: el }).setLngLat([lon, lat]).addTo(map);
+}
+
+function clearTempPin() {
+  if (tempMarker) tempMarker.remove();
+  tempMarker = null;
+}
+
+function showTapCard(lon, lat) {
+  setTempPin(lon, lat);
+  const card = $('tapCard');
+  card.innerHTML = `<div style="display:flex;gap:14px;align-items:center">
+      <div class="bigicon" style="width:48px;height:48px;border-radius:16px;background:var(--mustard)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3A2E05" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
+      <div style="flex:1"><div class="nm" style="font-size:18px">Add an alarm here?</div>
+        <div class="hint" style="margin-top:3px">${lat.toFixed(5)}, ${lon.toFixed(5)}</div></div></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn ghost" id="tapNo" style="flex:1;height:48px;font-size:15px;box-shadow:none">Not now</button>
+      <button class="btn" id="tapYes" style="flex:1;height:48px;font-size:15px">Add alarm</button></div>`;
+  card.classList.add('on');
+  $('tapNo').onclick = () => { card.classList.remove('on'); clearTempPin(); };
+  $('tapYes').onclick = () => {
+    draft = { lat, lon, name: '', link: '', category: DEFAULT_CAT, radius: 250, custom: false, alert: 'alarm', fromMap: true };
+    card.classList.remove('on');
+    location.hash = '#/add';
+  };
+}
+
+function renderMap() {
+  initMap();
+  if (draft && draft.lat !== null) setTempPin(draft.lon, draft.lat);
+  else clearTempPin();
+  pinMarkers.forEach((m) => m.remove());
+  pinMarkers.length = 0;
+  const feats = [];
+  places.forEach((p) => {
+    const on = isOn(p);
+    const el = document.createElement('div');
+    el.className = 'mpin' + (on ? '' : ' off');
+    el.style.background = on ? CATS[p.category].bg : '';
+    el.style.width = el.style.height = '44px';
+    el.innerHTML = `<div>${icon(p.category, 20, on ? CATS[p.category].fg : '#fff')}</div>`;
+    el.onclick = () => showPinCard(p.id);
+    pinMarkers.push(new Marker({ element: el }).setLngLat([p.lon, p.lat]).addTo(map));
+    if (on) feats.push(circlePoly(p.lat, p.lon, p.radius));
+  });
+  const src = map.getSource('circles');
+  if (src) src.setData({ type: 'FeatureCollection', features: feats });
+  const on = places.filter(isOn).length;
+  $('countMap').innerHTML = `<span style="height:30px;padding:0 12px;border-radius:15px;background:#fff;box-shadow:0 4px 12px rgba(63,72,52,.12);display:flex;align-items:center;font-size:13px;font-weight:800;color:#2F5A43">${on} alarm${on === 1 ? '' : 's'} on</span>` +
+    (places.length - on ? `<span style="height:30px;padding:0 12px;border-radius:15px;background:#fff;box-shadow:0 4px 12px rgba(63,72,52,.12);display:flex;align-items:center;font-size:13px;font-weight:800;color:#5E6A62">${places.length - on} off</span>` : '');
+  $('pinCard').classList.remove('on');
+  $('tapCard').classList.remove('on');
+  fitAll();
+}
+
+function fitAll() {
+  if (!map) return;
+  const pts = places.map((p) => [p.lon, p.lat]);
+  if (userPos) pts.push([userPos.lon, userPos.lat]);
+  if (!pts.length) return;
+  if (pts.length === 1) { map.easeTo({ center: pts[0], zoom: 15 }); return; }
+  const b = pts.reduce((bb, p) => bb.extend(p), new LngLatBounds(pts[0], pts[0]));
+  map.fitBounds(b, { padding: 80, maxZoom: 16, duration: 400 });
+}
+
+function showPinCard(id) {
+  const p = places.find((x) => x.id === id);
+  if (!p) return;
+  const d = userPos ? fmtM(distM(userPos, p)) + ' away' : 'Distance appears when location is on';
+  const card = $('pinCard');
+  card.innerHTML = `<div style="display:flex;gap:14px;align-items:center">
+      <div class="bigicon" style="width:56px;height:56px;border-radius:18px;background:${isOn(p) ? CATS[p.category].bg : '#B5BAB4'}">${icon(p.category, 28, CATS[p.category].fg)}</div>
+      <div style="flex:1;min-width:0"><div class="nm" style="font-size:20px">${esc(p.name)}</div>
+        <div class="hint" style="margin-top:4px">${isOn(p) ? 'Alarm on' : 'Alarm off'} · ${d}</div></div></div>
+    <div style="display:flex;gap:10px">
+      <a class="btn" href="${mapsUrl(p)}" target="_blank" rel="noopener" style="flex:1;height:48px;font-size:15px">Open in Maps</a>
+      <a class="btn ghost" href="#/detail/${p.id}" style="width:104px;height:48px;font-size:15px;box-shadow:none">Details</a></div>`;
+  card.classList.add('on');
+}
+
+function mapsUrl(p) {
+  return p.link || `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`;
+}
+
+$('fitAll').onclick = fitAll;
+function setYou(p) {
+  userPos = p;
+  if (!map) return;
+  if (!youMarker) youMarker = new Marker({ element: Object.assign(document.createElement('div'), { className: 'you' }) });
+  youMarker.setLngLat([p.lon, p.lat]).addTo(map);
+}
+
+$('findMe').onclick = async () => {
+  try {
+    setYou(await Remind().position());
+    map.easeTo({ center: [userPos.lon, userPos.lat], zoom: 14 });
+  } catch (e) { toast('Turn on location to see where you are.'); }
+};
+(async () => {
+  try {
+    await Remind().addListener('position', (p) => setYou({ lat: p.lat, lon: p.lon }));
+    await Remind().watchStart();
+  } catch (e) { /* no location in the web preview */ }
+})();
+
+// -- list --------------------------------------------------------------------
+
+function renderList() {
+  const on = places.filter(isOn).length;
+  $('countList').textContent = places.length ? `${on} of ${places.length} on` : 'No places yet';
+  if (!places.length) {
+    $('placeList').innerHTML = `<div class="card" style="padding:22px;text-align:center"><div class="nm" style="font-size:20px">No places yet</div><p class="hint" style="margin:8px 0 0">Share a place from Google Maps to Remind me, or tap + to paste a link.</p></div>`;
+    return;
+  }
+  $('placeList').innerHTML = places.map((p) => {
+    const on = isOn(p);
+    return `<div class="row ${on ? '' : 'off'}" style="${on ? '' : 'background:#EFEFEC'}">
+      <a class="open" href="#/detail/${p.id}" style="color:${on ? 'var(--ink)' : '#6B726D'}">
+        <div class="bigicon" style="width:50px;height:50px;border-radius:16px;background:${on ? CATS[p.category].bg : '#B5BAB4'}">${icon(p.category, 24, on ? CATS[p.category].fg : '#fff')}</div>
+        <div style="min-width:0"><div class="nm">${esc(p.name)}</div>
+          <div class="meta">${on ? CATS[p.category].label + ' · ' + fmtM(p.radius) + ' · alarm on' : 'Alarm off · ' + CATS[p.category].label}</div></div>
+      </a>
+      <button class="bell" data-toggle="${p.id}" aria-pressed="${on}" aria-label="Alarm for ${esc(p.name)}" style="background:${on ? '#F0C24B' : '#E1E3DF'}">
+        <svg width="20" height="20" viewBox="0 0 24 24" stroke="${on ? '#3A2E05' : '#6B726D'}" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">${on
+          ? '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>'
+          : '<path d="M6 16V11a6 6 0 0 1 9.5-4.9M18 11v5l2 2H4M10 21h4M3 3l18 18"/>'}</svg></button>
+      <a class="sq" href="${mapsUrl(p)}" target="_blank" rel="noopener" aria-label="Open in Maps" style="background:#EEF4EF;text-decoration:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2F5A43" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-8-8 18-2-8z"/></svg></a>
+    </div>`;
+  }).join('');
+  document.querySelectorAll('[data-toggle]').forEach((b) => b.onclick = () => {
+    const p = places.find((x) => x.id === b.dataset.toggle);
+    p.alert = isOn(p) ? 'off' : 'alarm';
+    save(); renderList();
+  });
+}
+
+// -- add ---------------------------------------------------------------------
+
+let addMap = null;
+let addMarker = null;
+
+function renderAddMap() {
+  if (draft.lat === null) return;
+  const circle = circlePoly(draft.lat, draft.lon, draft.radius);
+  const ring = circle.geometry.coordinates[0];
+  const bounds = ring.reduce((b, p) => b.extend(p), new LngLatBounds(ring[0], ring[0]));
+  const el = document.createElement('div');
+  el.className = 'mpin';
+  el.style.background = CATS[draft.category].bg;
+  el.innerHTML = `<div>${icon(draft.category, 20, CATS[draft.category].fg)}</div>`;
+  if (!addMap) {
+    addMap = new MLMap({ container: 'addMap', style: 'https://tiles.openfreemap.org/styles/liberty',
+      center: [draft.lon, draft.lat], zoom: 14, interactive: false, attributionControl: false });
+    addMap.on('load', () => {
+      addMap.addSource('c', { type: 'geojson', data: circlePoly(draft.lat, draft.lon, draft.radius) });
+      addMap.addLayer({ id: 'c-fill', type: 'fill', source: 'c', paint: { 'fill-color': '#6FA383', 'fill-opacity': 0.18 } });
+      addMap.addLayer({ id: 'c-line', type: 'line', source: 'c', paint: { 'line-color': '#3F6B54', 'line-width': 2, 'line-dasharray': [2, 2] } });
+      renderAddMap();
+    });
+  }
+  addMap.resize();
+  addMap.fitBounds(bounds, { padding: 24, animate: false });
+  const src = addMap.getSource('c');
+  if (src) src.setData(circle);
+  if (addMarker) addMarker.remove();
+  addMarker = new Marker({ element: el }).setLngLat([draft.lon, draft.lat]).addTo(addMap);
+}
+
+function renderAddRadius() {
+  const custom = !!draft.custom;
+  $('addRadius').innerHTML = RADII.map((r) => `<button class="chip ${!custom && draft.radius === r ? 'on' : ''}" data-arad="${r}">${fmtM(r)}</button>`).join('') +
+    `<button class="chip ${custom ? 'on' : ''}" data-arad="custom">Custom</button>`;
+  $('addCustom').innerHTML = custom ? rangeHtml('aRange', draft.radius) : '';
+  document.querySelectorAll('[data-arad]').forEach((b) => b.onclick = () => {
+    if (b.dataset.arad === 'custom') { if (!draft.custom) { draft.custom = true; if (RADII.includes(draft.radius)) draft.radius = 750; } }
+    else { draft.custom = false; draft.radius = +b.dataset.arad; }
+    renderAdd();
+  });
+  wireRange('aRange', (m) => { draft.radius = m; paintAddAlarm(); }, () => renderAddMap());
+}
+
+function renderAdd() {
+  if (!draft) draft = { lat: null, lon: null, name: '', link: '', category: DEFAULT_CAT, radius: 250, custom: false, alert: 'alarm', fromMap: false };
+  const fromMap = !!draft.fromMap;
+  $('linkSection').style.display = fromMap ? 'none' : 'flex';
+  $('locSection').style.display = draft.lat !== null ? 'flex' : 'none';
+  $('locLabel').textContent = fromMap ? '1. Location' : 'Location';
+  if (draft.lat !== null) {
+    $('locText').textContent = (fromMap ? 'Picked on the map · ' : 'From the link · ') + `${draft.lat.toFixed(5)}, ${draft.lon.toFixed(5)}`;
+  }
+  $('linkIn').value = draft.link;
+  $('nameIn').value = draft.name;
+  $('catGrid').innerHTML = Object.keys(CATS).map((k) => `<button class="catbtn ${draft.category === k ? 'on' : ''}" data-cat="${k}"><span class="ico" style="background:${CATS[k].bg}">${icon(k, 17, CATS[k].fg)}</span>${CATS[k].label}</button>`).join('');
+  document.querySelectorAll('[data-cat]').forEach((b) => b.onclick = () => { draft.category = b.dataset.cat; renderAdd(); });
+  renderAddRadius();
+  renderAddMap();
+  paintAddAlarm();
+  const ready = draft.lat !== null;
+  $('addRest').style.opacity = ready ? 1 : 0.4;
+  $('addRest').style.pointerEvents = ready ? 'auto' : 'none';
+  $('saveBtn').disabled = !ready || !draft.name.trim();
+}
+
+function paintAddAlarm() {
+  const on = draft.alert === 'alarm';
+  $('addSwitch').classList.toggle('off', !on);
+  $('addBellBg').style.background = on ? '#F0C24B' : '#E4E6E1';
+  $('addAlarmTxt').textContent = on ? `Alarm within ${fmtM(draft.radius)}, when arriving` : 'Alarm off';
+}
+
+async function pasteFromLink(text) {
+  let info = parseLink(text);
+  $('linkStatus').textContent = 'Reading the link…';
+  if (info && info.short) {
+    info = await resolveShort(info.short);
+  }
+  if (!info || info.lat === undefined) {
+    draft.lat = null;
+    $('linkStatus').textContent = 'Could not read that link. Use the full link from Google Maps, or type the place name in the box.';
+    renderAdd();
+    return;
+  }
+  draft.link = text.trim();
+  draft.lat = info.lat; draft.lon = info.lon;
+  if (!draft.name && info.name) draft.name = info.name;
+  $('linkStatus').textContent = `Place found: ${info.lat.toFixed(5)}, ${info.lon.toFixed(5)}`;
+  renderAdd();
+}
+
+$('addClose').onclick = () => { draft = null; };
+
+$('pasteBtn').onclick = async () => {
+  try {
+    const t = await navigator.clipboard.readText();
+    $('linkIn').value = t;
+    pasteFromLink(t);
+  } catch (e) {
+    pasteFromLink($('linkIn').value);
+  }
+};
+$('linkIn').onchange = () => pasteFromLink($('linkIn').value);
+$('nameIn').oninput = (e) => { draft.name = e.target.value; $('saveBtn').disabled = !draft.name.trim() || draft.lat === null; };
+$('addSwitch').onclick = () => { draft.alert = draft.alert === 'alarm' ? 'off' : 'alarm'; paintAddAlarm(); };
+$('saveBtn').onclick = () => {
+  const p = { id: Date.now().toString(36), name: draft.name.trim(), lat: draft.lat, lon: draft.lon,
+    link: draft.link, category: draft.category, radius: draft.radius, custom: !!draft.custom, alert: draft.alert, ringtone: RINGTONES[0] };
+  places.push(p);
+  draft = null;
+  save();
+  toast('Saved ' + p.name);
+  location.hash = '#/map';
+};
+
+// -- detail ------------------------------------------------------------------
+
+let detailDirty = null; // id of the place whose Save button is showing
+$('dSave').onclick = () => {
+  if (document.activeElement) document.activeElement.blur();
+  detailDirty = null;
+  $('dSaveBar').classList.remove('on');
+  toast('Changes saved');
+};
+
+function renderDetail(id) {
+  const p = places.find((x) => x.id === id);
+  if (!p) { location.hash = '#/list'; return; }
+  const on = isOn(p);
+  // Stays on Custom until a preset chip is tapped, even if the slider lands on 250 m.
+  const custom = p.custom ?? !RADII.includes(p.radius);
+  if (detailDirty !== id) detailDirty = null;
+  $('dSaveBar').classList.toggle('on', detailDirty === id);
+  const size = (on ? p.radius : 0);
+  const R = Math.round(30 + Math.sqrt(p.radius) * 3);
+  $('dHead').innerHTML = `
+    <svg width="390" height="200" viewBox="0 0 390 200" style="position:absolute;inset:0" aria-hidden="true">
+      <rect width="390" height="200" fill="#F3EEE3"/><rect x="20" y="60" width="110" height="80" rx="26" fill="#CFE5C8"/>
+      <path d="M-20 190 C 90 150, 170 220, 260 180 S 400 130, 420 150" stroke="#BCD7EA" stroke-width="26" fill="none"/>
+      <path d="M0 40 H390 M160 0 V200" stroke="#fff" stroke-width="11"/></svg>
+    ${on ? `<div style="position:absolute;left:50%;top:50%;width:${R * 2}px;height:${R * 2}px;margin:${-R}px 0 0 ${-R}px;border-radius:50%;background:rgba(111,163,131,.2);border:2px dashed #6FA383;box-sizing:border-box"></div>` : ''}
+    <div style="position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:${on ? CATS[p.category].bg : '#A4AAA4'};border:3px solid #fff;box-shadow:0 6px 14px rgba(63,72,52,.28);display:flex;align-items:center;justify-content:center"><div style="transform:rotate(45deg);display:flex">${icon(p.category, 22, '#fff')}</div></div>
+    <a href="#/list" aria-label="Back" class="sq" style="position:absolute;left:16px;top:20px;background:#fff;box-shadow:0 6px 16px rgba(63,72,52,.18);text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#26332B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>`;
+  const ring = p.ringtone || RINGTONES[0];
+  const radiusChips = RADII.map((r) => `<button class="chip ${!custom && p.radius === r ? 'on' : ''}" data-rad="${r}">${fmtM(r)}</button>`).join('') +
+    `<button class="chip ${custom ? 'on' : ''}" data-rad="custom">Custom</button>`;
+  $('dBody').innerHTML = `
+    <div style="width:44px;height:5px;border-radius:3px;background:#E4DED1;align-self:center"></div>
+    <div class="ghead"><div class="bigicon" style="background:${on ? CATS[p.category].bg : '#B5BAB4'}">${icon(p.category, 30, '#fff')}</div>
+      <div style="min-width:0;flex:1"><input class="nameedit" id="dName" value="${esc(p.name)}" aria-label="Name" enterkeyhint="done">
+        <div class="hint" style="margin-top:5px"><span style="padding:3px 10px;border-radius:10px;background:#E3EFE5;color:#2F5A43">${CATS[p.category].label}</span>
+        ${userPos ? ' · ' + fmtM(distM(userPos, p)) + ' away' : ''}</div></div></div>
+    <div class="dgroup" style="background:${on ? '#F2F7F1' : '#F2F2F0'}">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:40px;height:40px;flex:none;border-radius:14px;background:${on ? '#F0C24B' : '#E4E6E1'};display:flex;align-items:center;justify-content:center">${on
+          ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3A2E05" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>'
+          : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7A817C" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 9.5-4.9M18 11v5l2 2H4M10 21h4M3 3l18 18"/></svg>'}</div>
+        <div style="flex:1"><div style="font-weight:800;font-size:16px">Remind me here</div>
+          <div class="hint">${on ? (p.alert === 'notify' ? 'Notification' : 'Alarm') + ' within ' + fmtM(p.radius) + ', when arriving' : 'Alarm off'}</div></div>
+        <button class="switch ${on ? '' : 'off'}" id="dSwitch" role="switch" aria-checked="${on}" aria-label="Alarm for this place"></button>
+      </div>
+      <div style="opacity:${on ? 1 : 0.45};display:flex;flex-direction:column;gap:12px;${on ? '' : 'pointer-events:none'}">
+        <div><div class="lbl" style="margin-bottom:6px">Distance</div>
+          <div style="display:flex;gap:6px">${radiusChips}</div>
+          ${custom ? rangeHtml('dRange', p.radius) : ''}</div>
+        <div><div class="lbl" style="margin-bottom:6px">Ring as</div>
+          <div style="display:flex;gap:6px">
+            <button class="chip ${p.alert !== 'notify' ? 'on' : ''}" data-style="alarm">Alarm</button>
+            <button class="chip ${p.alert === 'notify' ? 'on' : ''}" data-style="notify">Notification</button></div></div>
+        <button id="ringBtn" style="height:42px;border:none;border-radius:12px;background:#fff;display:flex;align-items:center;gap:10px;padding:0 12px;cursor:pointer">
+          <span style="font-weight:700;font-size:14px;color:var(--mute)">${p.alert === 'notify' ? 'Sound' : 'Ringtone'}</span>
+          <span style="flex:1;text-align:left;font-weight:800;font-size:14px">${esc(ring)}</span>
+          <span style="color:var(--mute);font-weight:800">›</span></button>
+      </div>
+    </div>
+    <div style="margin-top:auto;display:flex;gap:10px">
+      <a class="btn" href="${mapsUrl(p)}" target="_blank" rel="noopener" style="flex:1">Open in Maps</a>
+      <button class="sq" id="delBtn" aria-label="Delete" style="width:54px;height:54px;border-radius:18px;background:#FBE1DE"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9A2A20" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+    </div>`;
+  $('dSwitch').onclick = () => { p.alert = on ? 'off' : 'alarm'; save(); renderDetail(id); };
+  // Changes apply at once; the Save button only appears to confirm them.
+  const changed = () => { detailDirty = id; $('dSaveBar').classList.add('on'); };
+  document.querySelectorAll('[data-rad]').forEach((b) => b.onclick = () => {
+    const before = p.radius, wasCustom = custom;
+    if (b.dataset.rad === 'custom') { p.custom = true; if (!custom) p.radius = 750; }
+    else { p.custom = false; p.radius = +b.dataset.rad; }
+    if (p.radius !== before || p.custom !== wasCustom) changed();
+    save(); renderDetail(id);
+  });
+  wireRange('dRange', () => changed(), (m) => { p.radius = m; p.custom = true; save(); renderDetail(id); });
+  const nm = $('dName');
+  nm.oninput = () => { const v = nm.value.trim(); if (v) { p.name = v; save(); } changed(); };
+  nm.onblur = () => { nm.value = p.name; };
+  nm.onkeydown = (e) => { if (e.key === 'Enter') nm.blur(); };
+  document.querySelectorAll('[data-style]').forEach((b) => b.onclick = () => { p.alert = b.dataset.style; save(); renderDetail(id); });
+  $('ringBtn').onclick = () => {
+    const i = (RINGTONES.indexOf(p.ringtone || RINGTONES[0]) + 1) % RINGTONES.length;
+    p.ringtone = RINGTONES[i]; save(); renderDetail(id);
+  };
+  $('delBtn').onclick = () => {
+    if (!confirm(`Delete ${p.name}?`)) return;
+    places = places.filter((x) => x.id !== id);
+    save(); location.hash = '#/list';
+  };
+}
+
+// -- start -------------------------------------------------------------------
+
+window.addEventListener('hashchange', route);
+if (!localStorage.getItem('welcomed') && !location.hash) location.hash = '#/welcome';
+route();
+if (places.length) syncNative();
+</script>
+</body>
+</html>
